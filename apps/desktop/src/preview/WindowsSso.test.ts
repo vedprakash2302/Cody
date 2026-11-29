@@ -97,7 +97,7 @@ describe("Windows browser SSO", () => {
     installWindowsSso(untouched, true, "win32", "relative.exe");
   });
   // Electron keeps one onBeforeSendHeaders listener per session, so a second
-  // registration, such as upstream's Teams User-Agent fix, would silently drop sign-in.
+  // registration, such as upstream's client hints listener, would silently drop sign-in.
   it("runs the session's other header rewrite inside its single listener", async () => {
     const onBeforeSendHeaders = vi.fn();
     const browserSession = {

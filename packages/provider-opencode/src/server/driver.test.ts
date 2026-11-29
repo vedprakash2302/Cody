@@ -96,6 +96,7 @@ const create = (config: Partial<OpenCodeSettings>, http: HttpClient.HttpClient, 
     // Cody's usage probe reads the host's OpenCode login; a Copilot sign-in would hit `noHttp`.
     environment: [{ name: "OPENCODE_AUTH_CONTENT", value: "{}", sensitive: true }],
     enabled,
+    usageAccess: Effect.succeed(true),
     config: { ...OpenCodeDriver.defaultConfig(), ...config },
   }).pipe(Effect.provideService(HttpClient.HttpClient, http));
 
@@ -1258,7 +1259,10 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
   );
 
   // Cody: OpenCode 2 servers report Go and Console usage, but not GitHub Copilot quotas.
-  it.effect("adds Copilot quotas to the usage a local OpenCode 2 server reports", () =>
+  it.effect.each([
+    { name: "adds Copilot quotas to the usage a local OpenCode 2 server reports", access: true },
+    { name: "reads no Copilot token before usage access is allowed", access: false },
+  ])("$name", ({ access }) =>
     Effect.gen(function* () {
       const requested: string[] = [];
       const server = HttpClient.make((request) => {
@@ -1310,6 +1314,7 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
       };
       const instance = yield* OpenCodeDriver.create({
         instanceId: ProviderInstanceId.make("opencode-copilot-usage"),
+        usageAccess: Effect.succeed(access),
         displayName: undefined,
         environment: [
           {
@@ -1336,12 +1341,16 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
       yield* TestClock.adjust("5 seconds");
       const [snapshot] = Array.from(yield* Fiber.join(usage));
       assert.isTrue(requested.some((url) => url.endsWith("/api/experimental/usage/limits")));
+      assert.strictEqual(
+        requested.includes("https://api.github.com/copilot_internal/user"),
+        access,
+      );
       assert.deepStrictEqual(
         snapshot?.usageLimits?.windows.map((window) => [window.id, window.usedPercent]),
         [
           ["go_rolling", 25],
           ["go_weekly", 25],
-          ["copilot_premium_interactions", 60],
+          ...(access ? [["copilot_premium_interactions", 60]] : []),
           ["go_monthly", 25],
         ],
       );
@@ -1438,6 +1447,7 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
       };
       const instance = yield* OpenCodeDriver.create({
         instanceId: ProviderInstanceId.make("opencode-usage-recovery"),
+        usageAccess: Effect.succeed(true),
         displayName: undefined,
         environment: [
           {
@@ -1524,7 +1534,10 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
     }).pipe(Effect.scoped, Effect.provide(TestClock.layer())),
   );
 
-  it.effect("reads Go usage from a stored key when the local server has no Console workspace", () =>
+  it.effect.each([
+    { name: "reads Go usage from a stored key", usageAccess: true },
+    { name: "reads no Go key before usage access is allowed", usageAccess: false },
+  ])("$name when the local server has no Console workspace", ({ usageAccess }) =>
     Effect.gen(function* () {
       let goUsageReads = 0;
       const usageStarted = yield* Deferred.make<void>();
@@ -1569,6 +1582,7 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
       };
       const instance = yield* OpenCodeDriver.create({
         instanceId: ProviderInstanceId.make("opencode-go-key-only"),
+        usageAccess: Effect.succeed(usageAccess),
         displayName: undefined,
         environment: [
           {
@@ -1595,6 +1609,11 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
       yield* TestClock.adjust("5 seconds");
       const [snapshot] = Array.from(yield* Fiber.join(initial));
       assert.strictEqual(snapshot?.usageLimits?.unavailable, undefined);
+      if (!usageAccess) {
+        assert.strictEqual(snapshot?.usageLimits?.needsUsageAccess, true);
+        assert.strictEqual(goUsageReads, 0);
+        return;
+      }
       assert.deepStrictEqual(
         snapshot?.usageLimits?.windows.map((window) => window.kind),
         ["session", "weekly", "monthly"],

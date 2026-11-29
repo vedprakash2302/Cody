@@ -81,7 +81,7 @@ export function createWindowsSsoHandler(
   return { handle, finish };
 }
 
-/** The session's other header rewrite, upstream's client hints and Teams User-Agent fix. */
+/** The session's other header rewrite, upstream's navigation client hints. */
 export type WindowsSsoSharedRewrite = (details: {
   readonly url: string;
   readonly resourceType: string;
