@@ -7966,16 +7966,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       const { runtime, thread } = yield* resumed([
         out("session.prompt", { sessionID: SESSION, text: "<any>" }),
         promptAccepted,
-        out("message.list", { sessionID: SESSION, limit: "100", type: "user" }),
-        reply("message.list", {
-          data: [
-            { id: runningPrompt, time: { created: 2 }, text: "hi", type: "user" },
-            { id: earlierPrompt, time: { created: 1 }, text: "earlier", type: "user" },
-          ],
-          cursor: {},
-        }),
-        out("message.list", { sessionID: SESSION, limit: "100", type: "synthetic" }),
-        reply("message.list", { data: [], cursor: {} }),
+        ...messageGet(runningPrompt, { text: "hi", type: "user" }),
         out("session.fork", { sessionID: SESSION, before: runningPrompt }),
         replyData("session.fork", sessionInfo({ id: FORK })),
         out("session.update", { sessionID: FORK, permissions: "<any>" }),
