@@ -1064,9 +1064,9 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
   ];
 }
 
-// Cody builds Windows on Windows hosts, which add a prepared compile cache (30 files on
-// Nov 25), node-pty's own build and the sign-in helper to upstream's cross-built payload.
-export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 109;
+// Cody builds Windows on Windows hosts, which add a prepared compile cache (one file more
+// on Dec 1 than on Nov 25), node-pty's own build and the sign-in helper to upstream's payload.
+export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 110;
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
   {
