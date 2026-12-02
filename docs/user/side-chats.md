@@ -33,9 +33,8 @@ went back to an earlier reply, the header says **Main went back** instead.
 ## Bring back
 
 **Bring back** adds the side chat to the thread's composer as a chip. Your next message there
-brings what the side chat said since you last brought it back. The button shows a rough token
-count for that. It works while the thread is running, and the message steers the running turn
-like any other.
+brings what the side chat said since you last brought it back. It works while the thread is
+running, and the message steers the running turn like any other.
 
 To bring back less:
 
@@ -50,6 +49,13 @@ To bring back less:
 **Continue as thread** in the title menu makes a normal thread from the side chat's latest reply,
 with its conversation as context, and opens it. That thread can change files like any other. The
 side chat stays where it was.
+
+## Delete side chats
+
+In thread details, hover a side chat under **Side chats** and choose the trash icon to delete it.
+To delete every side chat of the thread, choose **...** beside **Side chats**, then **Delete all
+side chats**. Cody always asks before deleting them all, and a side chat that is still running
+stops.
 
 ## Other differences
 

@@ -19,6 +19,16 @@ describe("Cody's hooks into upstream files", () => {
     ],
     ["../components/chat/TimelineAssistantRows.tsx", ["<CodyAssistantActions"]],
     [
+      "../components/chat/ThreadRelationshipsControl.tsx",
+      [
+        'from "../../cody/sideChatDelete"',
+        "useCanDeleteSideChats(props.environmentId)",
+        "(isSideChat && canDeleteSideChats)",
+        "<CodyDeleteSideChatButton",
+        "<CodyDeleteAllSideChats",
+      ],
+    ],
+    [
       "../components/chat/useSideChat.ts",
       ["...(fromRunId === undefined ? {} : { runId: fromRunId })"],
     ],

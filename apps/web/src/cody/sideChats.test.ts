@@ -126,13 +126,10 @@ describe("Bring back size", () => {
       ],
       providerTurns: [],
     };
-    expect(bringBackSize(sideChat, main, sideChatRef.threadId)).toEqual({
-      newReplies: 1,
-      tokens: 200,
-    });
+    expect(bringBackSize(sideChat, main, sideChatRef.threadId)).toEqual({ newReplies: 1 });
     expect(
       bringBackSize(sideChat, { messages: [], runs: [], providerTurns: [] }, sideChatRef.threadId),
-    ).toEqual({ newReplies: 2, tokens: 300 });
+    ).toEqual({ newReplies: 2 });
   });
 });
 
