@@ -122,38 +122,24 @@ function readSideChatCatchUp(sideChatRef: ScopedThreadRef, parentRef: ScopedThre
 }
 
 /**
- * Roughly how much a Bring back would add to main's context: the text of the
- * side chat's finished replies main hasn't received, the turns the server
- * sends. The server also adds the side chat's edits, so this runs a little low.
+ * How many of the side chat's finished replies main hasn't received, the
+ * turns a Bring back would send.
  */
 export function bringBackSize(
   sideChat: {
     readonly runs: CarriedThrough["sourceRuns"];
-    readonly messages: ReadonlyArray<Pick<OrchestrationV2ConversationMessage, "runId" | "text">>;
   } | null,
   main: CarriedThrough["carrier"] | null,
   sideChatId: ThreadId,
-): { readonly newReplies: number; readonly tokens: number } {
-  if (sideChat === null || main === null) return { newReplies: 0, tokens: 0 };
+): { readonly newReplies: number } {
+  if (sideChat === null || main === null) return { newReplies: 0 };
   const seenRunId = carriedThroughRunId({
     startRunId: null,
     sourceThreadId: sideChatId,
     sourceRuns: sideChat.runs,
     carrier: main,
   });
-  const { newRuns } = newerFinishedRuns(seenRunId, sideChat.runs);
-  const runIds = new Set(newRuns.map((run) => run.id));
-  let characters = 0;
-  for (const message of sideChat.messages) {
-    if (message.runId !== null && runIds.has(message.runId)) characters += message.text.length;
-  }
-  return { newReplies: newRuns.length, tokens: Math.ceil(characters / 4) };
-}
-
-/** "~400", "~3k": a token count rough enough to show as an estimate. */
-export function formatTokens(tokens: number): string {
-  if (tokens < 1000) return `~${Math.max(10, Math.round(tokens / 10) * 10)}`;
-  return `~${Math.round(tokens / 1000)}k`;
+  return { newReplies: newerFinishedRuns(seenRunId, sideChat.runs).newRuns.length };
 }
 
 /** Puts main's update in the side chat's next message, as main's thread chip. */

@@ -98,6 +98,11 @@ import { toastManager } from "../ui/toast";
 import { Spinner } from "../ui/spinner";
 import { cn } from "~/lib/utils";
 import {
+  CodyDeleteAllSideChats,
+  CodyDeleteSideChatButton,
+  useCanDeleteSideChats,
+} from "../../cody/sideChatDelete";
+import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
@@ -574,6 +579,7 @@ export function ThreadRelationshipsPanel(props: {
   const canOperateWorkflow = useAtomValue(
     orchestrationEnvironment.stopWorkflow.permissionAtom(props.environmentId),
   );
+  const canDeleteSideChats = useCanDeleteSideChats(props.environmentId);
   const [busyAction, setBusyAction] = useState<"merge" | "detach" | null>(null);
   const mergeErrorToastId = useRef<string | null>(null);
   const detachErrorToastId = useRef<string | null>(null);
@@ -910,11 +916,12 @@ export function ThreadRelationshipsPanel(props: {
       workflowGroup?.workflow.status === "running" &&
       agent?.origin === "provider_native" &&
       providerDriver === "claudeAgent";
-    const trailingVisibilityClass = (workflowGroup ? canStopWorkflow : canStop)
-      ? "group-hover:opacity-0 group-focus-within:opacity-0 pointer-coarse:opacity-0 [@media(hover:none)]:opacity-0"
-      : "";
-    const project = projects.find((project) => project.id === node?.thread?.projectId);
     const isSideChat = node?.thread?.lineage.sideChat === true && !isParent;
+    const trailingVisibilityClass =
+      (workflowGroup ? canStopWorkflow : canStop) || (isSideChat && canDeleteSideChats)
+        ? "group-hover:opacity-0 group-focus-within:opacity-0 pointer-coarse:opacity-0 [@media(hover:none)]:opacity-0"
+        : "";
+    const project = projects.find((project) => project.id === node?.thread?.projectId);
     const hint = relationshipHint(edge, props.threadId, isSideChat, m);
     const openProps =
       isSideChat || (isSubagent && !isParent)
@@ -1105,6 +1112,9 @@ export function ThreadRelationshipsPanel(props: {
             </SharedTooltipTrigger>
           </div>
         ) : null}
+        {isSideChat && canDeleteSideChats ? (
+          <CodyDeleteSideChatButton parentRef={ref} threadId={threadId} title={threadTitle} />
+        ) : null}
       </li>
     );
   };
@@ -1197,6 +1207,11 @@ export function ThreadRelationshipsPanel(props: {
               : gt("Side chats")
           }
           data-thread-side-chats-panel
+          actions={
+            canDeleteSideChats ? (
+              <CodyDeleteAllSideChats parentRef={ref} sideChats={sideChats} />
+            ) : undefined
+          }
         >
           <ThreadLineageGroup
             key={`${scopedThreadKey(ref)}:side-chats`}

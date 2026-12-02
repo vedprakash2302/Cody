@@ -30,13 +30,12 @@ import {
   addCatchUp,
   bringBackSideChat,
   bringBackSize,
-  formatTokens,
   SUMMARY_PROMPT,
   sideChatWorking,
   useSideChatCatchUp,
 } from "./sideChats";
 
-/** Cody hides upstream's Add to chat: this bar's Bring back adds the same link, with a size and a summary option. */
+/** Cody hides upstream's Add to chat: this bar's Bring back adds the same link, with a summary option. */
 export const CODY_SIDE_CHAT_BAR: boolean = true;
 
 /**
@@ -133,9 +132,6 @@ export function CodySideChatBar(props: {
                 }}
               >
                 <T>Bring back</T>
-                {size.newReplies > 0 ? (
-                  <span className="text-muted-foreground">{formatTokens(size.tokens)}</span>
-                ) : null}
               </Button>
             }
           />
@@ -144,12 +140,11 @@ export function CodySideChatBar(props: {
               (size.newReplies > 0
                 ? size.newReplies === 1
                   ? gt(
-                      "Adds the reply main hasn't seen ({tokens} tokens) to the main thread's next message. Works while the main thread runs.",
-                      { tokens: formatTokens(size.tokens) },
+                      "Adds the reply main hasn't seen to the main thread's next message. Works while the main thread runs.",
                     )
                   : gt(
-                      "Adds the {count} replies main hasn't seen ({tokens} tokens) to the main thread's next message. Works while the main thread runs.",
-                      { count: size.newReplies, tokens: formatTokens(size.tokens) },
+                      "Adds the {count} replies main hasn't seen to the main thread's next message. Works while the main thread runs.",
+                      { count: size.newReplies },
                     )
                 : gt(
                     "Main has everything this side chat said. Bringing it back again adds nothing new.",
@@ -179,11 +174,6 @@ export function CodySideChatBar(props: {
               <MenuItemLabel className="flex-1">
                 <T>Everything new</T>
               </MenuItemLabel>
-              {size.newReplies > 0 ? (
-                <MenuItemDetail>
-                  {gt("{tokens} tokens", { tokens: formatTokens(size.tokens) })}
-                </MenuItemDetail>
-              ) : null}
             </MenuItem>
             <MenuItem disabled={sideChatBusy || summarizing} onClick={() => void requestSummary()}>
               <MenuItemLabel className="flex-1">
