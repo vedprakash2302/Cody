@@ -85,7 +85,7 @@ export function CodySideChatTitle(props: {
   const newSideChatShortcut = useNewSideChatShortcut();
   const [renaming, setRenaming] = useState(false);
   const [continuing, setContinuing] = useState(false);
-  const title = shell?.title ?? gt("Side chat");
+  const title = shell?.title ?? gt`Side chat`;
   const latestFinishedRun =
     projection?.runs
       .filter((run) => run.status === "completed")
@@ -100,7 +100,7 @@ export function CodySideChatTitle(props: {
       environmentId: sideChatRef.environmentId,
       input: { threadId: sideChatRef.threadId, title: trimmed },
     });
-    if (result._tag === "Failure") reportFailure(gt("Could not rename the side chat"), result);
+    if (result._tag === "Failure") reportFailure(gt`Could not rename the side chat`, result);
   };
 
   // A normal fork of the side chat: a thread that can change files, with the side chat's context.
@@ -119,7 +119,7 @@ export function CodySideChatTitle(props: {
     });
     if (result._tag === "Failure") {
       setContinuing(false);
-      reportFailure(gt("Could not continue the side chat as a thread"), result);
+      reportFailure(gt`Could not continue the side chat as a thread`, result);
       return;
     }
     const ready = await waitForThreadShell(targetRef);
@@ -127,8 +127,8 @@ export function CodySideChatTitle(props: {
     if (!ready) {
       toastManager.add({
         type: "error",
-        title: gt("The thread was created, but it did not reach this client."),
-        description: gt("Reconnect and open it from the sidebar."),
+        title: gt`The thread was created, but it did not reach this client.`,
+        description: gt`Reconnect and open it from the sidebar.`,
       });
       return;
     }
@@ -138,7 +138,7 @@ export function CodySideChatTitle(props: {
   if (renaming) {
     return (
       <Input
-        aria-label={gt("Side chat name")}
+        aria-label={gt`Side chat name`}
         size="sm"
         className="w-48"
         defaultValue={title}
@@ -163,7 +163,7 @@ export function CodySideChatTitle(props: {
             variant="ghost"
             size="xs"
             className="max-w-full min-w-0"
-            aria-label={gt("Side chats")}
+            aria-label={gt`Side chats`}
           />
         }
       >
@@ -227,7 +227,7 @@ export function CodyNewSideChatButton(props: {
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={gt("New side chat")}
+            aria-label={gt`New side chat`}
             disabled={!start.available}
             onClick={() => void start.open()}
           />
@@ -236,7 +236,7 @@ export function CodyNewSideChatButton(props: {
         <PlusIcon />
       </TooltipTrigger>
       <TooltipPopup side="bottom">
-        {shortcut ? gt("New side chat ({shortcut})", { shortcut }) : gt("New side chat")}
+        {shortcut ? gt`New side chat (${{ shortcut }})` : gt`New side chat`}
       </TooltipPopup>
     </Tooltip>
   );

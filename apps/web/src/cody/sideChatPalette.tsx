@@ -58,7 +58,7 @@ export function useCodySideChatPaletteItems(
       kind: "action",
       value: "action:new-side-chat",
       searchTerms: [...searchTerms, "new"],
-      title: gt("New side chat"),
+      title: gt`New side chat`,
       icon: <MessagesSquareIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "thread.sideChat",
       run: async () => {
@@ -71,8 +71,8 @@ export function useCodySideChatPaletteItems(
       searchTerms: [...searchTerms, "open", candidate.title],
       title:
         sideChats.length === 1
-          ? gt("Open side chat")
-          : gt("Open side chat: {title}", { title: candidate.title }),
+          ? gt`Open side chat`
+          : gt`Open side chat: ${{ title: candidate.title }}`,
       icon: <MessagesSquareIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().openThread(threadRef, candidate.id);

@@ -193,7 +193,7 @@ export function resolvePreviousWorktreeLabel(
   resolve: MessageResolver = m,
 ): string {
   return seed.branch
-    ? resolve(msg("Previous worktree ({branch})", { branch: seed.branch }))
+    ? resolve(msg`Previous worktree (${{ branch: seed.branch }})`)
     : resolve(msg("Previous worktree"));
 }
 
@@ -311,8 +311,8 @@ export function resolveBranchTriggerLabel(
         : resolvedActiveBranchIsRemote;
     // Only the server can determine a local branch's configured remote.
     return startFromOrigin && isRemote === false
-      ? resolve(msg("From {branch} (remote)", { branch: branchLabel }))
-      : resolve(msg("From {branch}", { branch: branchLabel }));
+      ? resolve(msg`From ${{ branch: branchLabel }} (remote)`)
+      : resolve(msg`From ${{ branch: branchLabel }}`);
   }
   return resolvedActiveBranch;
 }

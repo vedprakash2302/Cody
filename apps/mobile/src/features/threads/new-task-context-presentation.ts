@@ -2,7 +2,7 @@ import { sanitizeNewRefName, worktreeBaseLabel } from "@t3tools/shared/git";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import { resolveSendEnvMode } from "@t3tools/shared/projectSettings";
-import { msg } from "gt-react-native";
+import { msg, select, part } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
 import type { ComposerDraftWorkspaceSelection } from "../../state/use-composer-drafts";
@@ -106,13 +106,14 @@ export function resolveNewTaskBranchLabel(
     const parsed = sourceControlClients.parseChangeRequestUrl(input.pullRequestReference);
     if (parsed)
       return resolve(
-        msg(
-          "{term, select, mr {From MR #{number}} cr {From change request #{number}} other {From PR #{number}}}",
+        msg`${select(
+          { term: changeRequestTermKind(parsed.definition.changeRequest) },
           {
-            term: changeRequestTermKind(parsed.definition.changeRequest),
-            number: parsed.link.number,
+            mr: part`From MR #${{ number: parsed.link.number }}`,
+            cr: part`From change request #${{ number: parsed.link.number }}`,
+            other: part`From PR #${{ number: parsed.link.number }}`,
           },
-        ),
+        )}`,
       );
   }
   if (!input.branchName) {
@@ -132,12 +133,12 @@ export function resolveNewTaskBranchLabel(
   // Only the server can determine a local branch's configured remote.
   const from =
     input.startFromOrigin && isRemote !== true
-      ? resolve(msg("From {branchName} (remote)", { branchName: branchLabel }))
-      : resolve(msg("From {branchName}", { branchName: branchLabel }));
+      ? resolve(msg`From ${{ branchName: branchLabel }} (remote)`)
+      : resolve(msg`From ${{ branchName: branchLabel }}`);
   if (!input.ambiguousName) return from;
   const side = isRemote
-    ? resolve(msg("remote", { $context: "branch badge, a remote-tracking branch" }))
-    : resolve(msg("local", { $context: "branch badge, a local branch" }));
+    ? resolve(msg({ context: "branch badge, a remote-tracking branch" })`remote`)
+    : resolve(msg({ context: "branch badge, a local branch" })`local`);
   return `${from} · ${side}`;
 }
 

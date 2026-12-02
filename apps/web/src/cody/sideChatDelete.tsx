@@ -10,7 +10,7 @@ import {
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import { MoreHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
@@ -79,8 +79,8 @@ function useDeleteSideChats(parentRef: ScopedThreadRef) {
       type: "error",
       title:
         failures.length === 1
-          ? gt("Could not delete the side chat")
-          : gt("Could not delete {count} side chats", { count: failures.length }),
+          ? gt`Could not delete the side chat`
+          : gt`Could not delete ${{ count: failures.length }} side chats`,
       ...(error instanceof Error ? { description: error.message } : {}),
     });
   };
@@ -103,8 +103,8 @@ export function CodyDeleteSideChatButton(props: {
     if (
       confirmThreadDelete &&
       !(await confirmDelete([
-        gt('Delete side chat "{title}"?', { title: props.title }),
-        gt("This permanently clears its conversation history."),
+        gt`Delete side chat "${{ title: props.title }}"?`,
+        gt`This permanently clears its conversation history.`,
       ]))
     ) {
       return;
@@ -121,12 +121,12 @@ export function CodyDeleteSideChatButton(props: {
             variant="ghost"
             part="icon"
             tone="destructive"
-            aria-label={gt("Delete side chat {title}", { title: props.title })}
+            aria-label={gt`Delete side chat ${{ title: props.title }}`}
             disabled={deleting}
             onClick={() => void deleteSideChat()}
           />
         }
-        label={gt("Delete side chat")}
+        label={gt`Delete side chat`}
         side="left"
       >
         {deleting ? (
@@ -152,19 +152,26 @@ export function CodyDeleteAllSideChats(props: {
     if (deleting || count === 0) return;
     const running = props.sideChats.filter(({ edge }) => edge.status === "running").length;
     const confirmed = await confirmDelete([
-      gt("{count, plural, one {Delete {count} side chat?} other {Delete {count} side chats?}}", {
-        count,
-      }),
-      gt(
-        "{count, plural, one {This permanently clears its conversation history.} other {This permanently clears their conversation history.}}",
+      gt`${plural(
         { count },
-      ),
+        { one: part`Delete ${{ count }} side chat?`, other: part`Delete ${{ count }} side chats?` },
+      )}`,
+      gt`${plural(
+        { count },
+        {
+          one: "This permanently clears its conversation history.",
+          other: "This permanently clears their conversation history.",
+        },
+      )}`,
       ...(running > 0
         ? [
-            gt(
-              "{running, plural, one {{running} is still running and will stop.} other {{running} are still running and will stop.}}",
+            gt`${plural(
               { running },
-            ),
+              {
+                one: part`${{ running }} is still running and will stop.`,
+                other: part`${{ running }} are still running and will stop.`,
+              },
+            )}`,
           ]
         : []),
     ]);
@@ -179,7 +186,7 @@ export function CodyDeleteAllSideChats(props: {
             size="icon-xs"
             variant="ghost"
             part="icon"
-            aria-label={gt("Side chat actions")}
+            aria-label={gt`Side chat actions`}
             disabled={deleting}
           />
         }
@@ -189,7 +196,7 @@ export function CodyDeleteAllSideChats(props: {
       <MenuPopup align="end" className="min-w-48 max-w-(--available-width)">
         <MenuItem variant="destructive" onClick={() => void deleteAll()}>
           <Trash2Icon className="size-3.5" />
-          {gt("Delete all side chats")}
+          {gt`Delete all side chats`}
         </MenuItem>
       </MenuPopup>
     </Menu>

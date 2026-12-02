@@ -87,7 +87,7 @@ export function CodySideChatBar(props: {
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: gt("Could not ask the side chat for a summary"),
+        title: gt`Could not ask the side chat for a summary`,
         ...(error instanceof Error ? { description: error.message } : {}),
       });
     }
@@ -105,9 +105,7 @@ export function CodySideChatBar(props: {
                 disabled={!canOperate}
                 onClick={() => addCatchUp(sideChatRef, parentRef)}
               >
-                {newReplies > 0
-                  ? gt("{count} new in main", { count: newReplies })
-                  : gt("Main went back")}
+                {newReplies > 0 ? gt`${{ count: newReplies }} new in main` : gt`Main went back`}
               </Button>
             }
           />
@@ -119,7 +117,7 @@ export function CodySideChatBar(props: {
           </TooltipPopup>
         </Tooltip>
       ) : null}
-      <Group aria-label={gt("Bring back")}>
+      <Group aria-label={gt`Bring back`}>
         <Tooltip>
           <TooltipTrigger
             render={
@@ -139,16 +137,9 @@ export function CodySideChatBar(props: {
             {bringBackBlocked ??
               (size.newReplies > 0
                 ? size.newReplies === 1
-                  ? gt(
-                      "Adds the reply main hasn't seen to the main thread's next message. Works while the main thread runs.",
-                    )
-                  : gt(
-                      "Adds the {count} replies main hasn't seen to the main thread's next message. Works while the main thread runs.",
-                      { count: size.newReplies },
-                    )
-                : gt(
-                    "Main has everything this side chat said. Bringing it back again adds nothing new.",
-                  ))}
+                  ? gt`Adds the reply main hasn't seen to the main thread's next message. Works while the main thread runs.`
+                  : gt`Adds the ${{ count: size.newReplies }} replies main hasn't seen to the main thread's next message. Works while the main thread runs.`
+                : gt`Main has everything this side chat said. Bringing it back again adds nothing new.`)}
           </TooltipPopup>
         </Tooltip>
         <GroupSeparator />
@@ -158,16 +149,12 @@ export function CodySideChatBar(props: {
               <Button
                 variant="ghost"
                 size="icon-xs"
-                aria-label={gt("More ways to bring back")}
+                aria-label={gt`More ways to bring back`}
                 disabled={bringBackBlocked !== null}
               />
             }
           >
-            {summarizing ? (
-              <Spinner size="sm" aria-label={gt("Summarizing")} />
-            ) : (
-              <ChevronDownIcon />
-            )}
+            {summarizing ? <Spinner size="sm" aria-label={gt`Summarizing`} /> : <ChevronDownIcon />}
           </MenuTrigger>
           <MenuPopup align="end" className="w-72">
             <MenuItem onClick={() => bringBackSideChat(sideChatRef, parentRef)}>
@@ -177,10 +164,10 @@ export function CodySideChatBar(props: {
             </MenuItem>
             <MenuItem disabled={sideChatBusy || summarizing} onClick={() => void requestSummary()}>
               <MenuItemLabel className="flex-1">
-                {summarizing ? gt("Summarizing…") : gt("Summary")}
+                {summarizing ? gt`Summarizing…` : gt`Summary`}
               </MenuItemLabel>
               <MenuItemDetail>
-                {sideChatBusy && !summarizing ? gt("when idle") : gt("costs a turn")}
+                {sideChatBusy && !summarizing ? gt`when idle` : gt`costs a turn`}
               </MenuItemDetail>
             </MenuItem>
           </MenuPopup>
