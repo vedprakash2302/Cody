@@ -340,7 +340,9 @@ export const readOpenCodeUsageLimits = Effect.fn("readOpenCodeUsageLimits")(func
     const goKeys = [
       ...new Set([...storedKeys, goKey].filter((key): key is string => Boolean(key))),
     ];
-    const storedCopilotAuth = readsDatabase ? yield* readStoredCopilotAuth(databasePath) : undefined;
+    const storedCopilotAuth = readsDatabase
+      ? yield* readStoredCopilotAuth(databasePath)
+      : undefined;
     const copilotAuth = storedCopilotAuth
       ? Option.some(storedCopilotAuth)
       : decodeCopilotAuth(auth["github-copilot"]);

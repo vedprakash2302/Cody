@@ -370,7 +370,11 @@ it.effect("reads the Copilot login OpenCode 2 keeps only in its database", () =>
               HttpClientResponse.fromWeb(
                 request,
                 copilotUser({
-                  premium_interactions: { percent_remaining: 40, unlimited: false, entitlement: 300 },
+                  premium_interactions: {
+                    percent_remaining: 40,
+                    unlimited: false,
+                    entitlement: 300,
+                  },
                 }),
               ),
             );
