@@ -339,7 +339,7 @@ const startTurn = (options: { readonly sideChat?: boolean } = {}) =>
           }),
           Layer.mock(TurnItemPositionStore.TurnItemPositionStoreV2)({}),
           Layer.mock(ProjectSetupScriptRunner.ProjectSetupScriptRunner)({}),
-          Layer.mock(ThreadWorktreeRestore)({ takeRecreated: () => Effect.undefined }),
+          Layer.mock(ThreadWorktreeRestore)({ pendingSetup: () => Effect.undefined }),
           layerNoTaskFolders,
         ),
       ),
