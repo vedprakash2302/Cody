@@ -305,6 +305,87 @@ it.effect("prefers the selected stored Go key over the auth.json key OpenCode 2 
   }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 
+it.effect("reads the Copilot login OpenCode 2 keeps only in its database", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const dataHome = yield* fs.makeTempDirectoryScoped();
+    yield* fs.makeDirectory(`${dataHome}/opencode`);
+    const database = yield* Effect.acquireRelease(
+      Effect.sync(() => new NodeSqlite.DatabaseSync(`${dataHome}/opencode/opencode.db`)),
+      (database) => Effect.sync(() => database.close()),
+    );
+    database.exec(
+      "CREATE TABLE credential (id text PRIMARY KEY, integration_id text, value text, active integer, time_created integer, time_updated integer)",
+    );
+    const insert = database.prepare("INSERT INTO credential VALUES (?, ?, ?, ?, ?, ?)");
+    const storedLogin = (token: string, metadata: Record<string, string>) =>
+      JSON.stringify({
+        type: "oauth",
+        methodID: "device",
+        refresh: token,
+        access: token,
+        expires: 0,
+        metadata,
+      });
+    for (const { authJson, stored, active = 1, requested } of [
+      {
+        authJson: { openai: { type: "oauth", refresh: "openai-token" } },
+        stored: storedLogin("stored-token", {
+          apiEndpoint: "https://api.enterprise.githubcopilot.com",
+        }),
+        requested: "https://api.github.com/copilot_internal/user stored-token",
+      },
+      {
+        authJson: {},
+        stored: storedLogin("stored-token", { enterpriseUrl: "octocorp.ghe.com" }),
+        requested: "https://api.octocorp.ghe.com/copilot_internal/user stored-token",
+      },
+      {
+        authJson: { "github-copilot": { type: "oauth", refresh: "imported-token" } },
+        stored: storedLogin("stored-token", {}),
+        requested: "https://api.github.com/copilot_internal/user stored-token",
+      },
+      {
+        authJson: { "github-copilot": { type: "oauth", refresh: "imported-token" } },
+        stored: storedLogin("stored-token", {}),
+        active: 0,
+        requested: "https://api.github.com/copilot_internal/user imported-token",
+      },
+    ]) {
+      yield* fs.writeFileString(`${dataHome}/opencode/auth.json`, JSON.stringify(authJson));
+      database.exec("DELETE FROM credential");
+      insert.run("cred_copilot", "github-copilot", stored, active, 1, 1);
+      const requests: string[] = [];
+      const limits = yield* readOpenCodeUsageLimits({
+        enabled: true,
+        serverUrl: "",
+        environment: { XDG_DATA_HOME: dataHome },
+      }).pipe(
+        Effect.provideService(
+          HttpClient.HttpClient,
+          HttpClient.make((request) => {
+            const token = (request.headers.authorization ?? "").replace("Bearer ", "");
+            requests.push(`${request.url} ${token}`);
+            return Effect.succeed(
+              HttpClientResponse.fromWeb(
+                request,
+                copilotUser({
+                  premium_interactions: { percent_remaining: 40, unlimited: false, entitlement: 300 },
+                }),
+              ),
+            );
+          }),
+        ),
+      );
+      NodeAssert.deepEqual(requests, [requested]);
+      NodeAssert.deepEqual(
+        limits.windows.map((window) => window.id),
+        ["copilot_premium_interactions"],
+      );
+    }
+  }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
 it.effect("does not read local credentials for external or disabled OpenCode instances", () =>
   Effect.gen(function* () {
     for (const settings of [

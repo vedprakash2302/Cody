@@ -44,6 +44,15 @@ const StoredKey = Schema.Struct({
   ),
 });
 const decodeStoredKey = Schema.decodeOption(Schema.fromJsonString(StoredKey));
+// OpenCode 2 keeps Copilot logins only in its database, with a GHE domain in `metadata`.
+const StoredCopilotAuth = Schema.Struct({
+  type: Schema.Literal("oauth"),
+  refresh: Schema.String,
+  metadata: Schema.optionalKey(
+    Schema.NullOr(Schema.Struct({ enterpriseUrl: Schema.optionalKey(Schema.String) })),
+  ),
+});
+const decodeStoredCopilotAuth = Schema.decodeOption(Schema.fromJsonString(StoredCopilotAuth));
 const UsageWindow = Schema.Struct({
   percent: Schema.Finite,
   resetsAt: Schema.DateTimeUtcFromString,
@@ -63,7 +72,11 @@ class OpenCodeCredentialReadError extends Schema.TaggedError<OpenCodeCredentialR
   }
 }
 
-const readStoredApiKey = (databasePath: string, integrationId: "opencode" | "opencode-go") =>
+const readStoredCredential = <A>(
+  databasePath: string,
+  integrationId: "opencode" | "opencode-go" | "github-copilot",
+  select: (value: string) => A | undefined,
+) =>
   Effect.try({
     try: () => {
       const database = new NodeSqlite.DatabaseSync(databasePath, { readOnly: true });
@@ -76,23 +89,41 @@ const readStoredApiKey = (databasePath: string, integrationId: "opencode" | "ope
              ORDER BY active DESC, time_created DESC, id DESC LIMIT 1`,
           )
           .get(integrationId);
-        const stored =
-          typeof row?.value === "string"
-            ? Option.getOrUndefined(decodeStoredKey(row.value))
-            : undefined;
-        const server = stored?.metadata?.server;
-        if (typeof server === "string") {
-          const url = new URL(server);
-          if (`${url.origin}${url.pathname.replace(/\/+$/, "")}` !== "https://opencode.ai/console")
-            return undefined;
-        }
-        return stored?.key.trim();
+        return typeof row?.value === "string" ? select(row.value) : undefined;
       } finally {
         database.close();
       }
     },
     catch: (cause) => new OpenCodeCredentialReadError({ databasePath, cause }),
   }).pipe(Effect.orElseSucceed(() => undefined));
+
+const readStoredApiKey = (databasePath: string, integrationId: "opencode" | "opencode-go") =>
+  readStoredCredential(databasePath, integrationId, (value) => {
+    const stored = Option.getOrUndefined(decodeStoredKey(value));
+    const server = stored?.metadata?.server;
+    if (typeof server === "string") {
+      const url = new URL(server);
+      if (`${url.origin}${url.pathname.replace(/\/+$/, "")}` !== "https://opencode.ai/console")
+        return undefined;
+    }
+    return stored?.key.trim();
+  });
+
+const readStoredCopilotAuth = (databasePath: string) =>
+  readStoredCredential(
+    databasePath,
+    "github-copilot",
+    (value): typeof CopilotAuth.Type | undefined => {
+      const stored = Option.getOrUndefined(decodeStoredCopilotAuth(value));
+      if (!stored) return undefined;
+      const enterpriseUrl = stored.metadata?.enterpriseUrl;
+      return {
+        type: "oauth",
+        refresh: stored.refresh,
+        ...(enterpriseUrl ? { enterpriseUrl } : {}),
+      };
+    },
+  );
 
 // Every field is optional in GitHub's own client types, so one odd snapshot
 // is skipped rather than failing the whole response.
@@ -298,18 +329,21 @@ export const readOpenCodeUsageLimits = Effect.fn("readOpenCodeUsageLimits")(func
     // overrides local credentials, including the Console connection.
     const databaseFile = env.OPENCODE_DB ?? "opencode.db";
     const databasePath = path.resolve(dataHome, "opencode", databaseFile);
-    const storedKeys =
-      env.OPENCODE_AUTH_CONTENT || databaseFile === ":memory:"
-        ? []
-        : [
-            yield* readStoredApiKey(databasePath, "opencode"),
-            // OpenCode 2 imports auth.json once, so a replaced Go key only exists here.
-            yield* readStoredApiKey(databasePath, "opencode-go"),
-          ];
+    const readsDatabase = !env.OPENCODE_AUTH_CONTENT && databaseFile !== ":memory:";
+    const storedKeys = readsDatabase
+      ? [
+          yield* readStoredApiKey(databasePath, "opencode"),
+          // OpenCode 2 imports auth.json once, so a replaced Go key only exists here.
+          yield* readStoredApiKey(databasePath, "opencode-go"),
+        ]
+      : [];
     const goKeys = [
       ...new Set([...storedKeys, goKey].filter((key): key is string => Boolean(key))),
     ];
-    const copilotAuth = decodeCopilotAuth(auth["github-copilot"]);
+    const storedCopilotAuth = readsDatabase ? yield* readStoredCopilotAuth(databasePath) : undefined;
+    const copilotAuth = storedCopilotAuth
+      ? Option.some(storedCopilotAuth)
+      : decodeCopilotAuth(auth["github-copilot"]);
 
     const probes = yield* Effect.all(
       {
