@@ -31,7 +31,7 @@ const DOWNLOAD_SETTLE = Duration.minutes(5);
 const ACTIVITY_POLL_INTERVAL = Duration.minutes(1);
 /** Automatic installs restart the app only before this local hour, so they never interrupt the workday. */
 const AUTO_INSTALL_BEFORE_HOUR = 8;
-/** Inside the install window the app looks for a release this often, instead of the updater's 4 hours. */
+/** Inside the install window the app looks for a release this often, more often than the updater's hourly poll. */
 const INSTALL_WINDOW_CHECK_INTERVAL = Duration.minutes(30);
 const PROBE_TIMEOUT = Duration.seconds(5);
 
@@ -170,7 +170,7 @@ export const listen: Effect.Effect<
     );
   });
 
-  // The updater's own 4-hour poll can miss the install window, so check during it too.
+  // Check more often than the updater's hourly poll while the install window is open.
   const checkInWindow = Effect.gen(function* () {
     const nowMs = yield* Clock.currentTimeMillis;
     const lastCheckMs = yield* Ref.get(lastWindowCheckRef);

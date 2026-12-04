@@ -1,4 +1,4 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type {
   AssistantCitation,
   MessageId,
@@ -10,6 +10,7 @@ import type {
 import { carriedThroughRunId, newerFinishedRuns } from "@t3tools/shared/codySideChats";
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
 
+import { useClosedViewStore } from "../closedViewStore";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { dispatchSnapShotComposerFocus } from "../lib/desktopSnapShot";
 import type { AssistantCitationSourceAnchor } from "../lib/assistantTextSelection";
@@ -70,6 +71,20 @@ export function sideChatInUse(parentRef: ScopedThreadRef): ThreadId | null {
     parentRef,
   ).activeSurfaceId;
   return pickSideChat(sideChats, active)?.id ?? null;
+}
+
+/** Closes a deleted side chat's tab so Reopen Closed Tab cannot bring it back. */
+export function closeDeletedSideChatTab(parentRef: ScopedThreadRef, threadId: ThreadId) {
+  const surfaceId = `${SIDE_CHAT_SURFACE_PREFIX}${threadId}`;
+  useRightPanelStore.getState().closeSurface(parentRef, surfaceId);
+  const closedViews = useClosedViewStore.getState();
+  const closed = closedViews.entries.find(
+    (entry) =>
+      entry.kind === "panel-tab" &&
+      entry.surface.id === surfaceId &&
+      scopedThreadKey(entry.threadRef) === scopedThreadKey(parentRef),
+  );
+  if (closed !== undefined) closedViews.forget(closed);
 }
 
 /** Adds `chip`'s thread to the next message in `targetRef`'s composer, once. */

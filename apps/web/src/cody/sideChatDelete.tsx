@@ -23,10 +23,10 @@ import { useComposerDraftStore } from "../composerDraftStore";
 import { useClientSettings } from "../hooks/useSettings";
 import { releaseComposerDraftUploads } from "../lib/composerDraftUploads";
 import { readLocalApi } from "../localApi";
-import { useRightPanelStore } from "../rightPanelStore";
 import { useEnvironmentScope } from "../state/session";
 import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
+import { closeDeletedSideChatTab } from "./sideChats";
 
 export interface SideChatRow {
   readonly threadId: ThreadId;
@@ -67,7 +67,7 @@ function useDeleteSideChats(parentRef: ScopedThreadRef) {
       const sideChatRef = scopeThreadRef(parentRef.environmentId, threadId);
       releaseComposerDraftUploads(sideChatRef);
       useComposerDraftStore.getState().clearDraftThread(sideChatRef);
-      useRightPanelStore.getState().closeSurface(parentRef, `thread:${threadId}`);
+      closeDeletedSideChatTab(parentRef, threadId);
     }
     const failures = results.flatMap(({ result }) =>
       result._tag === "Failure" && !isAtomCommandInterrupted(result) ? [result] : [],

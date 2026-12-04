@@ -18,8 +18,10 @@ import { Atom } from "effect/reactivity";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
+import { useClosedViewStore } from "../closedViewStore";
 import { useComposerDraftStore } from "../composerDraftStore";
 import type { AssistantCitationSourceAnchor } from "../lib/assistantTextSelection";
+import { selectThreadRightPanelState, useRightPanelStore } from "../rightPanelStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentThreadDetails } from "../state/threads";
 import { quoteIntoSideChatComposer, sideChatComposerRef } from "./sideChatComposers";
@@ -29,6 +31,7 @@ import {
   addCatchUp,
   bringBackSideChat,
   bringBackSize,
+  closeDeletedSideChatTab,
   pickSideChat,
   summaryReply,
 } from "./sideChats";
@@ -44,6 +47,24 @@ const chipsIn = (ref: typeof mainRef) =>
   );
 
 describe("side chat chips", () => {
+  it("a side chat deleted from thread details cannot come back with Reopen Closed Tab", () => {
+    const deletedRef = scopeThreadRef(environmentId, ThreadId.make("cody-deleted-side-chat"));
+    useRightPanelStore.getState().openThread(mainRef, deletedRef.threadId);
+    closeDeletedSideChatTab(mainRef, deletedRef.threadId);
+    const panel = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, mainRef);
+    expect(panel.surfaces.some((surface) => surface.id === `thread:${deletedRef.threadId}`)).toBe(
+      false,
+    );
+    expect(
+      useClosedViewStore
+        .getState()
+        .entries.some(
+          (entry) =>
+            entry.kind === "panel-tab" && entry.surface.id === `thread:${deletedRef.threadId}`,
+        ),
+    ).toBe(false);
+  });
+
   it("Bring back puts the side chat's chip in the main thread's next message, once", () => {
     bringBackSideChat(sideChatRef, mainRef);
     bringBackSideChat(sideChatRef, mainRef);
