@@ -610,6 +610,7 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     /** The Windows sign-in helper, when the user enabled work-account sign-in. */
     readonly windowsSsoHelper?: string | undefined;
     readonly readiness: LaunchReadiness;
+    readonly hostTailscaleServe?: DesktopBackendManager.DesktopBackendStartConfig["hostTailscaleServe"];
   },
 ): Effect.fn.Return<
   DesktopBackendManager.DesktopBackendStartConfig,
@@ -733,6 +734,9 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     httpBaseUrl,
     // wsl.exe carries no control channel, so the backend proves over HTTP that it is this launch.
     readinessProbe: input.readiness.probe,
+    ...(input.hostTailscaleServe === undefined
+      ? {}
+      : { hostTailscaleServe: input.hostTailscaleServe }),
     captureOutput: true,
     ...(runningDistro !== null ? { runningDistro } : {}),
   };
@@ -878,6 +882,10 @@ export const make = Effect.gen(function* () {
       distro: persistedSettings.wslDistro,
       windowsSsoHelper: yield* windowsSsoHelper,
       readiness: yield* makeLaunchReadiness,
+      hostTailscaleServe: {
+        tailscaleServeEnabled: backendExposure.tailscaleServeEnabled,
+        tailscaleServePort: backendExposure.tailscaleServePort,
+      },
     }).pipe(
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
       Effect.provideService(DesktopWslEnvironment.DesktopWslEnvironment, wslEnvironment),

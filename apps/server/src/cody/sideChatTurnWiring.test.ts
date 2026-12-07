@@ -281,7 +281,8 @@ const startTurn = (options: { readonly sideChat?: boolean } = {}) =>
   Effect.gen(function* () {
     let projection = threadProjection(options);
     let sentText: string | undefined;
-    const turnStartContext = () => Effect.sync(() => ({ ...projection, hasConversation: true }));
+    const turnStartContext = () =>
+      Effect.sync(() => ({ ...projection, hasConversation: true, routableSubagents: [] }));
     const layer = ProviderTurnStart.layer.pipe(
       Layer.provide(
         Layer.mergeAll(
@@ -311,6 +312,7 @@ const startTurn = (options: { readonly sideChat?: boolean } = {}) =>
             getThreadShell,
             getTurnStartContext: turnStartContext,
             getRuntimeRecoveryProjection: turnStartContext,
+            getInheritedBackgroundTurnItems: () => Effect.succeed([]),
             getRun: (_threadId, id) =>
               Effect.sync(() => projection.runs.find((candidate) => candidate.id === id)),
           }),

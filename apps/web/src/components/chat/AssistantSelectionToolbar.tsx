@@ -5,7 +5,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { QuoteIcon } from "lucide-react";
+import { QuoteIcon, Volume2Icon } from "lucide-react";
 import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -26,25 +26,30 @@ export function AssistantSelectionToolbar({
   viewport,
   threadRef,
   onCite,
+  readFromHere,
 }: {
   viewport: HTMLElement | null;
   threadRef: ScopedThreadRef;
-  onCite: (citation: AssistantCitation, sourceAnchor: AssistantCitationSourceAnchor) => boolean;
+  onCite?: (citation: AssistantCitation, sourceAnchor: AssistantCitationSourceAnchor) => boolean;
+  /** Reads a reply aloud from the start of the selection. */
+  readFromHere?: {
+    readonly canRead: (messageId: MessageId) => boolean;
+    readonly read: (messageId: MessageId, node: Node, offset: number) => void;
+  };
 }) {
   const [selection, setSelection] = useState<{
     citation: AssistantCitation;
     position: SelectionActionPoint;
     sourceAnchor: AssistantCitationSourceAnchor;
   } | null>(null);
-  const toolbarRef = useRef<HTMLButtonElement>(null);
-  const actionsElementRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<ReturnType<typeof observeSelectionActions> | null>(null);
   const backgroundThread = use(BackgroundThreadContext);
   const gt = useGT();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the toolbar DOM node and clamps its position inside the window before paint
   useLayoutEffect(() => {
-    const toolbar = actionsElementRef.current;
+    const toolbar = toolbarRef.current;
     if (!toolbar || !selection) return;
     const rect = toolbar.getBoundingClientRect();
     toolbar.style.left = `${Math.max(8, Math.min(selection.position.x, window.innerWidth - rect.width - 8))}px`;
@@ -143,7 +148,7 @@ export function AssistantSelectionToolbar({
     };
     const actions = observeSelectionActions({
       element: viewport,
-      getActionElement: () => actionsElementRef.current,
+      getActionElement: () => toolbarRef.current,
       restoreAfterScroll: true,
       immediateMultiClick: true,
       onSelection: update,
@@ -165,10 +170,11 @@ export function AssistantSelectionToolbar({
       ) {
         return;
       }
-      if (toolbar.disabled) return;
+      const action = toolbar.querySelector<HTMLButtonElement>("button:enabled");
+      if (!action) return;
       event.preventDefault();
       event.stopPropagation();
-      toolbar.focus({ preventScroll: true });
+      action.focus({ preventScroll: true });
     };
     // Tab belongs to the foreground chat; a background timeline only follows its selection.
     if (!backgroundThread) document.addEventListener("keydown", focusActions, true);
@@ -188,49 +194,69 @@ export function AssistantSelectionToolbar({
     setSelection(null);
   };
   const cite = () => {
-    if (tooLong || !onCite(selection.citation, selection.sourceAnchor)) return false;
+    if (tooLong || !onCite?.(selection.citation, selection.sourceAnchor)) return false;
     window.getSelection()?.removeAllRanges();
     dismiss();
     return true;
   };
+  const { messageId } = selection.citation;
+  const readable = readFromHere?.canRead(messageId) === true;
+  const read = () => {
+    const { range } = selection.sourceAnchor;
+    readFromHere?.read(messageId, range.startContainer, range.startOffset);
+    window.getSelection()?.removeAllRanges();
+    dismiss();
+  };
+  if (!onCite && !readable) return null;
   return createPortal(
     <div
-      ref={actionsElementRef}
+      ref={toolbarRef}
+      role="toolbar"
+      aria-label={gt`Selection actions`}
       className="fixed z-50 flex max-w-[calc(100vw-1rem)] gap-1"
       style={{ left: selection.position.x, top: selection.position.y }}
-    >
-      <Button
-        ref={toolbarRef}
-        type="button"
-        size="xs"
-        variant="glass"
-        disabled={tooLong}
-        aria-label={tooLong ? gt`Selection is too long to cite` : gt`Cite selection in composer`}
-        onPointerDown={(event) => event.preventDefault()}
-        onClick={cite}
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === "Escape" && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            dismiss();
-          }
-        }}
-      >
-        <QuoteIcon aria-hidden="true" className="size-3.5" />
-        {tooLong
-          ? gt`Shorten selection`
-          : gt({ context: "verb, button that quotes the selected text" })`Cite`}
-      </Button>
-      <CodyAskInSideChat
-        threadRef={threadRef}
-        citation={selection.citation}
-        sourceAnchor={selection.sourceAnchor}
-        disabled={tooLong}
-        onDone={() => {
-          window.getSelection()?.removeAllRanges();
+      onPointerDown={(event) => event.preventDefault()}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
           dismiss();
-        }}
-      />
+        }
+      }}
+    >
+      {onCite ? (
+        <Button
+          type="button"
+          size="xs"
+          variant="glass"
+          disabled={tooLong}
+          aria-label={tooLong ? gt`Selection is too long to cite` : gt`Cite selection in composer`}
+          onClick={cite}
+        >
+          <QuoteIcon aria-hidden="true" className="size-3.5" />
+          {tooLong
+            ? gt`Shorten selection`
+            : gt({ context: "verb, button that quotes the selected text" })`Cite`}
+        </Button>
+      ) : null}
+      {onCite ? (
+        <CodyAskInSideChat
+          threadRef={threadRef}
+          citation={selection.citation}
+          sourceAnchor={selection.sourceAnchor}
+          disabled={tooLong}
+          onDone={() => {
+            window.getSelection()?.removeAllRanges();
+            dismiss();
+          }}
+        />
+      ) : null}
+      {readable ? (
+        <Button type="button" size="xs" variant="glass" onClick={read}>
+          <Volume2Icon aria-hidden="true" className="size-3.5" />
+          {gt`Read from here`}
+        </Button>
+      ) : null}
     </div>,
     document.body,
   );

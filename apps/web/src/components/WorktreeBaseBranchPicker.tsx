@@ -67,24 +67,23 @@ export function WorktreeBaseBranchPicker({
   const branches = usePaginatedBranches(
     {
       environmentId,
-      cwd,
+      cwd: open ? cwd : null,
       query: sanitizeNewRefName(query),
     },
     messages,
   );
+  const matchesValue = (branch: (typeof branches.refs)[number]) =>
+    worktreeBaseRef(branch) === value || branch.name === value;
+  const listedSelectedRef = value ? branches.refs.find(matchesValue) : undefined;
   const selectedRefQuery = useEnvironmentQuery(
-    cwd && value
+    cwd && value && startFromOrigin && listedSelectedRef === undefined
       ? vcsEnvironment.listRefs({
           environmentId,
           input: { cwd, query: worktreeBaseLabel(value), limit: 10 },
         })
       : null,
   );
-  const selectedRef =
-    branches.refs.find((branch) => worktreeBaseRef(branch) === value || branch.name === value) ??
-    selectedRefQuery.data?.refs.find(
-      (branch) => worktreeBaseRef(branch) === value || branch.name === value,
-    );
+  const selectedRef = listedSelectedRef ?? selectedRefQuery.data?.refs.find(matchesValue);
   const label = resolveBranchTriggerLabel(
     {
       activeWorktreePath: null,
