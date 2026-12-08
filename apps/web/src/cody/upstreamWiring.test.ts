@@ -15,7 +15,11 @@ describe("Cody's hooks into upstream files", () => {
     ],
     [
       "../components/chat/AssistantSelectionToolbar.tsx",
-      ["<CodyAskInSideChat", "sourceAnchor={selection.sourceAnchor}"],
+      [
+        "<CodyAskInSideChat",
+        "sourceAnchor={selection.sourceAnchor}",
+        "onAskInSideChat && !onCite ?",
+      ],
     ],
     ["../components/chat/TimelineAssistantRows.tsx", ["<CodyAssistantActions"]],
     [

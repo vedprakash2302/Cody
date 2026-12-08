@@ -7,6 +7,7 @@ import {
   MessageSquareShareIcon,
   MessagesSquareIcon,
 } from "lucide-react";
+import { T, useGT, Var } from "gt-react";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { Button } from "../components/ui/button";
@@ -55,8 +56,8 @@ function CiteInMain(props: SelectionActionProps & { readonly parentRef: ScopedTh
   return (
     <Button
       type="button"
-      size="xs"
-      variant="glass"
+      size="sm"
+      variant="ghost"
       disabled={props.disabled}
       onPointerDown={(event) => event.preventDefault()}
       onClick={() => {
@@ -68,8 +69,8 @@ function CiteInMain(props: SelectionActionProps & { readonly parentRef: ScopedTh
         props.onDone();
       }}
     >
-      <MessageSquareShareIcon aria-hidden="true" className="size-3.5" />
-      Cite in main
+      <MessageSquareShareIcon aria-hidden="true" />
+      <T>Cite in main</T>
     </Button>
   );
 }
@@ -82,6 +83,7 @@ const PICKER_HEIGHT = 280;
  */
 function AskInSideChat(props: SelectionActionProps) {
   const { threadRef } = props;
+  const gt = useGT();
   const offered = useSideChatsOffered(useQuietThreadShell(threadRef));
   const sideChats = orderSideChats(useAtomValue(environmentThreadShells.sideChatsAtom(threadRef)));
   const activeSurfaceId = useRightPanelStore(
@@ -148,18 +150,20 @@ function AskInSideChat(props: SelectionActionProps) {
       }
     }
   };
-  const title = target?.title ?? "side chat";
+  const title = target?.title ?? gt`side chat`;
 
   return (
     <div ref={rootRef} className="relative" onKeyDown={onKeyDown}>
-      <Group aria-label="Ask in side chat">
+      <Group aria-label={gt`Ask in side chat`}>
         <Button
           type="button"
-          size="xs"
-          variant="glass"
+          size="sm"
+          variant="ghost"
           disabled={props.disabled}
           aria-label={
-            target === null ? "Ask in a new side chat" : `Ask in side chat "${target.title}"`
+            target === null
+              ? gt`Ask in a new side chat`
+              : gt`Ask in side chat "${{ title: target.title }}"`
           }
           aria-keyshortcuts="N 1 2 3 4 5 6 7 8 9"
           onPointerDown={(event) => event.preventDefault()}
@@ -168,18 +172,23 @@ function AskInSideChat(props: SelectionActionProps) {
             else askIn(target.id);
           }}
         >
-          <MessagesSquareIcon aria-hidden="true" className="size-3.5" />
-          Ask in <span className="max-w-40 truncate">{title}</span>
+          <MessagesSquareIcon aria-hidden="true" />
+          <T>
+            Ask in{" "}
+            <span className="max-w-40 truncate">
+              <Var>{title}</Var>
+            </span>
+          </T>
         </Button>
         {sideChats.length > 0 ? (
           <>
             <GroupSeparator />
             <Button
               type="button"
-              size="icon-xs"
-              variant="glass"
+              size="icon-sm"
+              variant="ghost"
               disabled={props.disabled}
-              aria-label="Choose a side chat"
+              aria-label={gt`Choose a side chat`}
               aria-haspopup="menu"
               aria-expanded={picker !== null}
               onPointerDown={(event) => event.preventDefault()}
@@ -193,7 +202,7 @@ function AskInSideChat(props: SelectionActionProps) {
       {picker !== null ? (
         <div
           role="menu"
-          aria-label="Ask in side chat"
+          aria-label={gt`Ask in side chat`}
           className={cn(
             "dropdown-glass absolute right-0 flex w-64 max-w-[calc(100vw-1rem)] flex-col rounded-lg p-1 shadow-lg",
             picker.placement === "above" ? "bottom-full mb-1" : "top-full mt-1",
@@ -217,7 +226,9 @@ function AskInSideChat(props: SelectionActionProps) {
           ))}
           <div role="separator" className="my-1 h-px bg-border" />
           <PickerItem shortcut="N" onSelect={() => void askInNew()}>
-            <span className="min-w-0 flex-1 truncate">New side chat</span>
+            <span className="min-w-0 flex-1 truncate">
+              <T>New side chat</T>
+            </span>
           </PickerItem>
         </div>
       ) : null}
