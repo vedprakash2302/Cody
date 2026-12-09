@@ -1,4 +1,4 @@
-import { foldRefSearchText, sanitizeNewRefName, worktreeBaseLabel } from "@t3tools/shared/git";
+import { refSearchMatches, sanitizeNewRefName, worktreeBaseLabel } from "@t3tools/shared/git";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import { resolveSendEnvMode } from "@t3tools/shared/projectSettings";
@@ -162,10 +162,10 @@ export function filterNewTaskBranches<T extends { readonly name: string }>(
   branches: ReadonlyArray<T>,
   rawQuery: string,
 ): ReadonlyArray<T> {
-  const query = foldRefSearchText(sanitizeNewRefName(rawQuery));
+  const query = sanitizeNewRefName(rawQuery);
   return query.length === 0
     ? branches
-    : branches.filter((branch) => foldRefSearchText(branch.name).includes(query));
+    : branches.filter((branch) => refSearchMatches(branch.name, query));
 }
 
 /**
