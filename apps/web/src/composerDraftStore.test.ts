@@ -88,6 +88,7 @@ import {
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
 import { formatTerminalContextReference, type TerminalContextDraft } from "./lib/terminalContext";
 import { createDeferredStorage } from "./lib/storage";
+import { draftWorktreeBase, worktreeBaseContext } from "./cody/draftWorktreeBase";
 
 function makeImage(input: {
   id: string;
@@ -886,6 +887,30 @@ describe("composerDraftStore project draft thread mapping", () => {
       "refs/remotes/upstream/main",
     );
     store.setDraftThreadContext(draftId, { envMode: "local" });
+    expect(useComposerDraftStore.getState().getDraftThread(draftId)).toMatchObject({
+      branch: "main",
+      worktreeBaseRef: null,
+    });
+  });
+
+  it("carries a picked worktree base ref to another machine through the routing context", () => {
+    const store = useComposerDraftStore.getState();
+    store.setProjectDraftThreadId(projectRef, draftId, { threadId, envMode: "worktree" });
+    store.setDraftThreadContext(draftId, { worktreeBaseRef: "refs/remotes/upstream/topic" });
+    const draft = useComposerDraftStore.getState().getDraftThread(draftId);
+    const base = draft ? draftWorktreeBase(draft) : null;
+    expect(base).toBe("refs/remotes/upstream/topic");
+    store.setDraftThreadContext(draftId, {
+      projectRef: remoteProjectRef,
+      environmentSelection: "auto",
+      ...worktreeBaseContext(base),
+    });
+    expect(useComposerDraftStore.getState().getDraftThread(draftId)).toMatchObject({
+      environmentId: OTHER_TEST_ENVIRONMENT_ID,
+      branch: null,
+      worktreeBaseRef: "refs/remotes/upstream/topic",
+    });
+    store.setDraftThreadContext(draftId, { ...worktreeBaseContext("main") });
     expect(useComposerDraftStore.getState().getDraftThread(draftId)).toMatchObject({
       branch: "main",
       worktreeBaseRef: null,
@@ -1795,6 +1820,14 @@ describe("composerDraftStore inline context references", () => {
     expect(draftFor(threadId, TEST_ENVIRONMENT_ID)?.prompt).toBe(`look ${reviewLink} `);
     store.removeReviewComment(threadRef, "rc-1");
     expect(draftFor(threadId, TEST_ENVIRONMENT_ID)?.prompt).toBe("look");
+
+    store.setPrompt(threadRef, "```ts\nconst x = 1;\n```");
+    store.addReviewComment(threadRef, reviewComment);
+    expect(draftFor(threadId, TEST_ENVIRONMENT_ID)?.prompt).toBe(
+      `\`\`\`ts\nconst x = 1;\n\`\`\`\n${reviewLink} `,
+    );
+    store.removeReviewComment(threadRef, "rc-1");
+    expect(draftFor(threadId, TEST_ENVIRONMENT_ID)?.prompt).toBe("```ts\nconst x = 1;\n```");
   });
 });
 

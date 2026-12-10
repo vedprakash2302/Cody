@@ -2,7 +2,7 @@
 import * as NodeFS from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
-// Cody's side chat extras and scheduled task thread labels each hang off a few lines
+// Cody's side chat extras, scheduled task thread labels and worktree base refs hang off lines
 // in an upstream file. A sync that takes upstream's file whole drops them
 // without breaking a type or another test, so this checks the lines are there.
 const source = (path: string) => NodeFS.readFileSync(new URL(path, import.meta.url), "utf8");
@@ -59,6 +59,24 @@ describe("Cody's hooks into upstream files", () => {
         "useThreadFamily(props.environmentId, props.threadId)",
         "<ScheduledTaskThreadLabel environmentId={environmentId} threadId={task.threadId} />",
       ],
+    ],
+    [
+      "../components/chat/useDraftEnvironmentRouting.ts",
+      [
+        "const worktreeBase = draftWorktreeBase;",
+        "refIsWorktreeBase(ref, branch)",
+        "originalDraft.worktreeBaseRef ?? originalDraft.branch",
+        "...worktreeBaseContext(branch),",
+        "worktreeBaseContext(resolvedBase)",
+      ],
+    ],
+    [
+      "../../../mobile/src/state/use-composer-drafts.ts",
+      ["{ worktreeBaseRef: workspaceSelection.worktreeBaseRef }"],
+    ],
+    [
+      "../../../mobile/src/features/threads/new-task-flow-provider.tsx",
+      ["workspaceSelection: { ...workspaceSelection, branch: null, worktreeBaseRef: null },"],
     ],
   ] as const)("%s keeps Cody's lines", (path, lines) => {
     const text = source(path);
