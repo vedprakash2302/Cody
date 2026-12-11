@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Windows helper IPC at browser request callback boundaries.
+// oxlint-disable effecttsgo/node-builtin-import -- Windows helper IPC at browser request callback boundaries.
 /**
  * Windows work-account sign-in for browser tabs. Cody's Windows helper asks
  * Windows for the device's Entra proofs for one sign-in URL. The Electron

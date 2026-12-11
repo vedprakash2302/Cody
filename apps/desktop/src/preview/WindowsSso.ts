@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Windows helper paths at the Electron request callback boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- Windows helper paths at the Electron request callback boundary.
 import * as NodePath from "node:path";
 import {
   isWindowsSsoUrl,

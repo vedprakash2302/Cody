@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import -- a plain Node script test that probes the real Windows toolchain.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

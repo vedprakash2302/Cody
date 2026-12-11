@@ -44,6 +44,7 @@ import { primaryServerKeybindingsAtom } from "../state/server";
 import { environmentThreadShells, threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
+import { textDirection } from "../textDirection";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { orderSideChats, sideChatWorking } from "./sideChats";
 import { useStartSideChat } from "./useStartSideChat";
@@ -167,7 +168,9 @@ export function CodySideChatTitle(props: {
           />
         }
       >
-        <span className="truncate font-medium">{title}</span>
+        <span className="truncate font-medium" dir={textDirection(title)}>
+          {title}
+        </span>
         <ChevronDownIcon aria-hidden="true" />
       </MenuTrigger>
       <MenuPopup align="start" className="w-72">
