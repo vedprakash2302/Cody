@@ -296,6 +296,9 @@ describe("DesktopBackendConfiguration", () => {
         assert.equal(wsl.bootstrap.desktopBootstrapToken, primary.bootstrap.desktopBootstrapToken);
         assert.equal(wsl.bootstrap.t3Home, "~/.cody");
         assert.notEqual(wsl.bootstrap.t3Home, primary.bootstrap.t3Home);
+        // Cody: without a control fd, update requests reach the desktop through the HTTP relay.
+        assert.isTrue(wsl.bootstrap.desktopControlRelay);
+        assert.equal(wsl.bootstrap.desktopAppUpdate, primary.bootstrap.desktopAppUpdate);
       }),
     ),
   );

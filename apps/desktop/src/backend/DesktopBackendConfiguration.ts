@@ -611,6 +611,8 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     readonly windowsSsoHelper?: string | undefined;
     readonly readiness: LaunchReadiness;
     readonly hostTailscaleServe?: DesktopBackendManager.DesktopBackendStartConfig["hostTailscaleServe"];
+    /** Whether this app can install updates when the backend relays a remote request. */
+    readonly desktopAppUpdate: boolean;
   },
 ): Effect.fn.Return<
   DesktopBackendManager.DesktopBackendStartConfig,
@@ -641,6 +643,9 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     // PortSchema rejects 0 even when Tailscale Serve is disabled.
     tailscaleServeEnabled: false,
     tailscaleServePort: 443,
+    // Cody: wsl.exe passes no control fd, so update requests travel over HTTP instead.
+    desktopAppUpdate: input.desktopAppUpdate,
+    desktopControlRelay: true,
     ...buildObservabilityFragment(input.observabilitySettings),
   };
 
@@ -882,6 +887,7 @@ export const make = Effect.gen(function* () {
       distro: persistedSettings.wslDistro,
       windowsSsoHelper: yield* windowsSsoHelper,
       readiness: yield* makeLaunchReadiness,
+      desktopAppUpdate: yield* Ref.get(desktopState.canInstallUpdates),
       hostTailscaleServe: {
         tailscaleServeEnabled: backendExposure.tailscaleServeEnabled,
         tailscaleServePort: backendExposure.tailscaleServePort,
@@ -964,6 +970,7 @@ export const make = Effect.gen(function* () {
           ...input,
           readiness,
           windowsSsoHelper: yield* windowsSsoHelper,
+          desktopAppUpdate: yield* Ref.get(desktopState.canInstallUpdates),
         }).pipe(
           Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
           Effect.provideService(DesktopWslEnvironment.DesktopWslEnvironment, wslEnvironment),

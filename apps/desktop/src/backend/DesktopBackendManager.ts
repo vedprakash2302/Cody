@@ -36,6 +36,7 @@ import { waitForHttpReady as waitForHttpReadyShared } from "@t3tools/shared/http
 import { manageTailscaleServe } from "@t3tools/tailscale";
 
 import * as DesktopObservability from "../app/DesktopObservability.ts";
+import { runDesktopControlRelay } from "../cody/DesktopControlRelay.ts";
 import * as DesktopTelemetryPublisher from "../telemetry/DesktopTelemetryPublisher.ts";
 import * as DesktopBrowserHost from "../preview/DesktopBrowserHost.ts";
 import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
@@ -604,6 +605,18 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
       ),
       Effect.forkScoped,
     );
+  }
+  // Cody: without a control fd (WSL), update requests and reports travel over HTTP.
+  if (
+    options.bootstrap.desktopTelemetryControlFd === undefined &&
+    options.bootstrap.desktopControlRelay === true
+  ) {
+    yield* runDesktopControlRelay({
+      httpBaseUrl: options.httpBaseUrl,
+      token: options.bootstrap.desktopBootstrapToken,
+      telemetry: options.desktopTelemetryStream,
+      handleControl: options.onDesktopTelemetryControl ?? (() => Effect.void),
+    }).pipe(Effect.forkScoped);
   }
   if (options.captureOutput) {
     const outputContext = {

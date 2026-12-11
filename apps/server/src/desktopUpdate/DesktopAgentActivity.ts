@@ -28,7 +28,7 @@ export function hasActiveAgentWork(
   );
 }
 
-function bearerMatches(header: string | undefined, token: string): boolean {
+export function bearerMatches(header: string | undefined, token: string): boolean {
   if (header === undefined || !header.startsWith("Bearer ")) return false;
   const given = Buffer.from(header.slice("Bearer ".length));
   const expected = Buffer.from(token);

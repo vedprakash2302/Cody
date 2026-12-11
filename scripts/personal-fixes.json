@@ -97,5 +97,7 @@
   "apps/web/src/cody/sideChats.test.ts",
   "apps/web/src/cody/upstreamWiring.test.ts",
   "apps/server/src/peer/PeerLinks.test.ts",
-  "apps/server/src/provider/AgentContextBudget.test.ts"
+  "apps/server/src/provider/AgentContextBudget.test.ts",
+  "apps/server/src/cody/desktopControlRelay.test.ts",
+  "apps/desktop/src/cody/DesktopControlRelay.test.ts"
 ]
