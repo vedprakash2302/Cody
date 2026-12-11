@@ -1,4 +1,7 @@
-import type { ProviderAdapterV2TurnInput } from "@t3tools/provider-core/server/ProviderAdapter";
+import type { ProviderAdapterV2TurnInput } from "./ProviderAdapter.ts";
+
+export const PROMPT_SUGGESTION_PROMPT =
+  "Predict the next message the user will send in this conversation. Reply with only that message, written as the user would type it, in under 20 words. Do not use tools. If there is no clear next step, reply with nothing.";
 
 // Accepting a suggestion inserts only text, so repeating this prompt drops its attachments.
 export function repeatsAttachmentPrompt(

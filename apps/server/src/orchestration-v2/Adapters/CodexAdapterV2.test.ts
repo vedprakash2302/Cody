@@ -1,4 +1,5 @@
 import { historyResponseItems } from "@t3tools/provider-core/server/handoffBudget";
+import { PROMPT_SUGGESTION_PROMPT } from "@t3tools/provider-core/server/promptSuggestion";
 import {
   makeProviderTextDeltaCoalescer,
   type ProviderTextDeltaUpdate,
@@ -3302,7 +3303,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
               params: {
                 threadId: nativeThreadId,
                 expectedTurnId: nativeTurnId,
-                prompt: CodexAdapterV2.CODEX_PROMPT_SUGGESTION_PROMPT,
+                prompt: PROMPT_SUGGESTION_PROMPT,
                 effort: "low",
               },
             },
