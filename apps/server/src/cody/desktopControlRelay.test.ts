@@ -133,7 +133,7 @@ describe("Cody's desktop control relay", () => {
         Effect.provide(DesktopControlRelay.layer.pipe(Layer.provide(configLayer(wslBackend)))),
       );
       // The desktop's cursor came from a server that has since restarted with an empty queue.
-      const waiting = yield* relay.poll(5).pipe(Effect.forkChild);
+      const waiting = yield* relay.poll(1).pipe(Effect.forkChild);
       yield* Effect.yieldNow;
       yield* relay.send({ version: 1, type: "cancelDesktopUpdate", requestId: "request-1" });
       assert.deepStrictEqual(yield* Fiber.join(waiting), {
