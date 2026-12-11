@@ -46,11 +46,6 @@ on:
       runner:
         required: true
         type: string
-      # Cody: an Xcode version to select on a macOS runner whose default is older.
-      xcode:
-        required: false
-        type: string
-        default: ""
       platform:
         required: true
         type: string
@@ -162,18 +157,6 @@ jobs:
         run: |
           echo "::error::untrusted_bundle cannot be combined with launch_check or cli_archive, which run the bundle."
           exit 1
-
-      - name: Select Xcode
-        if: inputs.platform == 'mac' && inputs.xcode != ''
-        shell: bash
-        env:
-          XCODE_VERSION: ${{ inputs.xcode }}
-        run: |
-          set -euo pipefail
-          developer_dir="/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
-          test -d "$developer_dir"
-          echo "DEVELOPER_DIR=$developer_dir" >> "$GITHUB_ENV"
-          DEVELOPER_DIR="$developer_dir" xcodebuild -version
 
       # This repository is public, so Git needs no credentials. checkout's
       # credential cleanup runs submodule foreach even with submodules disabled,

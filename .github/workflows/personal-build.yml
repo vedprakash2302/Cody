@@ -175,10 +175,8 @@ jobs:
     uses: ./.github/workflows/release-desktop.yml
     with:
       label: Cody macOS Apple Silicon
-      # The Apple Speech helper needs Xcode 26. GitHub's macos-26 (macos-latest) arm64 pool
-      # often has no free runner, so build on macos-15 arm64 with its Xcode 26.3.
-      runner: macos-15
-      xcode: "26.3"
+      # The Apple Speech helper needs Xcode 26, the default on macos-26.
+      runner: macos-26
       platform: mac
       target: dmg
       arch: arm64
