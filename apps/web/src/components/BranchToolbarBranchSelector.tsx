@@ -64,11 +64,13 @@ import {
   resolveDefaultWorktreeBaseBranch,
   resolveDraftEnvModeAfterBranchChange,
   resolveEffectiveEnvMode,
+  resolveEnvironmentSelectionAfterBranchChange,
   sanitizeNewRefName,
   shouldIncludeBranchPickerItem,
   toBranchActionErrorMessage,
 } from "./BranchToolbar.logic";
 import {
+  ThreadLinkedIssueBadgeControl,
   ThreadPullRequestBadgeControl,
   resolveDisplayedThreadPr,
   useThreadDisplayedPullRequest,
@@ -203,11 +205,15 @@ export function BranchToolbarBranchSelector({
     worktreeBaseRefOverride !== undefined
       ? worktreeBaseRefOverride
       : (draftThread?.worktreeBaseRef ?? null);
-  const setWorktreeBase = (baseRef: string, automatic = false) => {
+  const setWorktreeBase = (baseRef: string, automatic = false, remoteBase = false) => {
     if (!hasServerThread && draftThread) {
       setDraftThreadContext(draftId ?? threadRef, {
         worktreeBaseRef: baseRef,
-        environmentSelection: automatic ? (draftThread.environmentSelection ?? "auto") : "manual",
+        environmentSelection: resolveEnvironmentSelectionAfterBranchChange({
+          automatic,
+          remoteBase,
+          current: draftThread.environmentSelection,
+        }),
       });
     } else if (onWorktreeBaseRefChange) {
       onWorktreeBaseRefChange(baseRef);
@@ -222,6 +228,7 @@ export function BranchToolbarBranchSelector({
     worktreePath: string | null,
     automatic = false,
     onMetadataFailure?: () => void,
+    remoteBase = false,
   ) => {
     if (
       !activeThreadId ||
@@ -275,7 +282,11 @@ export function BranchToolbarBranchSelector({
       branch,
       worktreePath,
       envMode: nextDraftEnvMode,
-      environmentSelection: automatic ? (draftThread?.environmentSelection ?? "auto") : "manual",
+      environmentSelection: resolveEnvironmentSelectionAfterBranchChange({
+        automatic,
+        remoteBase,
+        current: draftThread?.environmentSelection,
+      }),
       projectRef: scopeProjectRef(environmentId, activeProject.id),
     });
     return true;
@@ -549,7 +560,7 @@ export function BranchToolbarBranchSelector({
     let latest = readLatestThreadState();
     if (isSelectingWorktreeBase) {
       if (latest.worktreePath) return;
-      setWorktreeBase(worktreeBaseRef(listedRef));
+      setWorktreeBase(worktreeBaseRef(listedRef), false, listedRef.isRemote === true);
       handleOpenChange(false);
       onComposerFocusRequest?.();
       return;
@@ -979,6 +990,15 @@ export function BranchToolbarBranchSelector({
             onOpenPullRequest={(event, targetUrl = prUrl) => {
               if (targetUrl) openPrLink(event, targetUrl);
             }}
+          />
+        ) : null}
+        {displayMode !== "panel" && linkedIssues.length > 0 ? (
+          <ThreadLinkedIssueBadgeControl
+            render={<ComposerControl size="xs" className="min-w-0 max-w-28 shrink" />}
+            environmentId={environmentId}
+            threadRef={threadRef}
+            issues={linkedIssues}
+            onOpenList={() => useRightPanelStore.getState().open(threadRef, "pull-requests")}
           />
         ) : null}
         <span
