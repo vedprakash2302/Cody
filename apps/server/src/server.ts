@@ -236,6 +236,7 @@ import * as ServerSelfUpdate from "./cloud/selfUpdate.ts";
 import * as DesktopAppUpdate from "./desktopUpdate/DesktopAppUpdate.ts";
 import * as DesktopAgentActivity from "./desktopUpdate/DesktopAgentActivity.ts";
 import * as LegacySideChats from "./cody/legacySideChats.ts";
+import * as DesktopControlRelay from "./cody/desktopControlRelay.ts";
 import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
 import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
@@ -323,7 +324,10 @@ const layerServerSettings = ServerSettings.layer.pipe(
 const layerNativeTelemetry = NativeTelemetryClient.layer.pipe(
   Layer.provide(ResourceMonitorBinary.layer),
 );
-const layerDesktopTelemetryReceiver = DesktopTelemetryReceiver.layer.pipe(
+// Cody: one relay instance shared by the receiver and its HTTP routes, by layer memoization.
+const layerDesktopControlRelay = DesktopControlRelay.layer;
+const layerDesktopTelemetryReceiver = DesktopControlRelay.layerReceiver.pipe(
+  Layer.provide(layerDesktopControlRelay),
   Layer.provideMerge(layerServerSettings),
 );
 
@@ -965,6 +969,7 @@ const layerMakeRoutes = Layer.mergeAll(
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,
     DesktopAgentActivity.layer,
+    DesktopControlRelay.routeLayer.pipe(Layer.provide(layerDesktopControlRelay)),
     ServerBrowserStream.routeLayer,
     PreviewTunnel.routeLayer,
     ServerHttp.layerStaticAndDevRoute,

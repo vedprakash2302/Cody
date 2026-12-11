@@ -14,6 +14,7 @@ import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Ref from "effect/Ref";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
@@ -47,7 +48,7 @@ const layerShellEnvironment = (prepared = true) =>
 const layerBackendConfiguration = (prepared = true) =>
   DesktopBackendConfiguration.layer.pipe(
     Layer.provide(layerShellEnvironment(prepared)),
-    Layer.provide(DesktopState.layer),
+    Layer.provideMerge(DesktopState.layer),
   );
 
 const layerServerExposure = Layer.succeed(DesktopServerExposure.DesktopServerExposure, {
@@ -296,6 +297,15 @@ describe("DesktopBackendConfiguration", () => {
         assert.equal(wsl.bootstrap.desktopBootstrapToken, primary.bootstrap.desktopBootstrapToken);
         assert.equal(wsl.bootstrap.t3Home, "~/.cody");
         assert.notEqual(wsl.bootstrap.t3Home, primary.bootstrap.t3Home);
+        // Cody: without a control fd, update requests reach the desktop through the HTTP relay,
+        // which runs only while this app can install updates.
+        assert.isFalse(wsl.bootstrap.desktopAppUpdate);
+        assert.isUndefined(wsl.bootstrap.desktopControlRelay);
+        const desktopState = yield* DesktopState.DesktopState;
+        yield* Ref.set(desktopState.canInstallUpdates, true);
+        const installable = yield* configuration.resolveWsl({ port: 5000, distro: null });
+        assert.isTrue(installable.bootstrap.desktopAppUpdate);
+        assert.isTrue(installable.bootstrap.desktopControlRelay);
       }),
     ),
   );
