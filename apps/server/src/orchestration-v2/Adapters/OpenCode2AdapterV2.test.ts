@@ -19,6 +19,7 @@ import {
   RunAttemptId,
   RunId,
   type RuntimeRequestId,
+  ScheduledTaskId,
   ThreadId,
   type ModelSelection,
   type OrchestrationV2AppThread,
@@ -485,6 +486,8 @@ it.effect.each([
   "delegated",
   "automatic",
   "attachment",
+  "agent",
+  "scheduled",
 ] as const)("publishes only the current prompt suggestion when the earlier turn is %s", (earlier) =>
   Effect.gen(function* () {
     const firstEnded = yield* Deferred.make<"cancelled" | "completed" | "failed" | "interrupted">();
@@ -521,7 +524,13 @@ it.effect.each([
     });
     const { runtime, thread } = yield* resumed(
       [
-        ...answered("first", earlierStatus, earlier === "attachment" ? "<any>" : undefined),
+        ...answered(
+          "first",
+          earlierStatus,
+          earlier === "attachment" || earlier === "agent" || earlier === "scheduled"
+            ? "<any>"
+            : undefined,
+        ),
         ...(earlierGenerates
           ? [
               generate,
@@ -578,6 +587,18 @@ it.effect.each([
           }
         : {}),
       ...(earlier === "automatic" ? { restartContinuationOfRunId: first.runId } : {}),
+      ...(earlier === "agent"
+        ? {
+            message: {
+              ...first.message,
+              createdBy: "agent" as const,
+              creationSource: "mcp" as const,
+            },
+          }
+        : {}),
+      ...(earlier === "scheduled"
+        ? { message: { ...first.message, scheduledTaskId: ScheduledTaskId.make("task:nightly") } }
+        : {}),
       ...(earlier === "attachment"
         ? {
             message: {
@@ -728,6 +749,33 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       const { message, ...input } = turnInput(thread);
       yield* runtime.resumeTurn!({ ...input, messageId: message.messageId });
       assert.equal((yield* Fiber.join(terminal))?.status, "completed");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("suggests the next prompt after a resumed turn, as Claude does", () =>
+    Effect.gen(function* () {
+      const { runtime, thread } = yield* resumed(
+        [
+          out("session.prompt", { sessionID: SESSION, text: "" }),
+          promptAccepted,
+          event("session.execution.succeeded", { sessionID: SESSION }),
+          out("session.generate", { sessionID: SESSION, prompt: PROMPT_SUGGESTION_PROMPT }),
+          replyData("session.generate", { text: "Run the tests." }),
+        ],
+        { promptSuggestions: Effect.succeed(true) },
+      );
+      const suggestion = yield* runtime.events.pipe(
+        Stream.filter((event) => event.type === "prompt_suggestion.updated"),
+        Stream.runHead,
+        Effect.forkScoped,
+      );
+      const { message, ...input } = turnInput(thread);
+      yield* runtime.resumeTurn!({ ...input, messageId: message.messageId });
+      const published = Option.getOrUndefined(yield* Fiber.join(suggestion));
+      assert.equal(
+        published?.type === "prompt_suggestion.updated" && published.text,
+        "Run the tests.",
+      );
     }).pipe(Effect.scoped),
   );
 

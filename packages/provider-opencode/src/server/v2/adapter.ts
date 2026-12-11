@@ -4962,7 +4962,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       const suggestFor =
         message.createdBy === "user" &&
         message.scheduledTaskId === undefined &&
-        turnInput.resume !== true &&
         turnInput.restartContinuationOfRunId === undefined &&
         !isDelegatedAppThread(turnInput.appThread) &&
         !isCompactionCommandMessage({ role: "user", ...message })
