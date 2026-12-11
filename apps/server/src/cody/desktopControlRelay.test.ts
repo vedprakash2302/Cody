@@ -127,6 +127,22 @@ describe("Cody's desktop control relay", () => {
     );
   });
 
+  it.effect("a stale cursor still gets the first message sent while it waits", () =>
+    Effect.gen(function* () {
+      const relay = yield* DesktopControlRelay.DesktopControlRelay.pipe(
+        Effect.provide(DesktopControlRelay.layer.pipe(Layer.provide(configLayer(wslBackend)))),
+      );
+      // The desktop's cursor came from a server that has since restarted with an empty queue.
+      const waiting = yield* relay.poll(5).pipe(Effect.forkChild);
+      yield* Effect.yieldNow;
+      yield* relay.send({ version: 1, type: "cancelDesktopUpdate", requestId: "request-1" });
+      assert.deepStrictEqual(yield* Fiber.join(waiting), {
+        cursor: 1,
+        messages: [{ version: 1, type: "cancelDesktopUpdate", requestId: "request-1" }],
+      });
+    }),
+  );
+
   it.live("serves the queue and takes reports only with the launch's bootstrap token", () =>
     Effect.gen(function* () {
       const services = yield* Layer.build(

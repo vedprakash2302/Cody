@@ -6,6 +6,7 @@ import {
 } from "@t3tools/contracts";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
@@ -24,6 +25,8 @@ export const DESKTOP_UPDATE_STATUS_PATH = "/api/desktop/update-status";
 const POLL_TIMEOUT = Duration.seconds(40);
 const RETRY_DELAY = Duration.seconds(2);
 const REPORT_TIMEOUT = Duration.seconds(10);
+/** How long the desktop keeps a prepared update for its requester. */
+const REPORT_RETRY_WINDOW = Duration.minutes(5);
 /** Only update requests cross the relay; the rest of the control channel stays fd-only. */
 const RELAYED_TYPES: ReadonlySet<ControlMessage["type"]> = new Set([
   "requestDesktopUpdate",
@@ -58,6 +61,8 @@ export const runDesktopControlRelay = Effect.fn("desktop.controlRelay.run")(func
   const http = yield* HttpClient.HttpClient;
   const headers = { authorization: `Bearer ${input.token}` };
 
+  // A lost ready-to-install or failed report would leave the remote client waiting, so each report
+  // is retried until it lands or the desktop's prepared update has expired.
   const postReport = (report: DesktopUpdateStatusReport) =>
     encodeReport(report).pipe(
       Effect.flatMap((body) =>
@@ -68,9 +73,12 @@ export const runDesktopControlRelay = Effect.fn("desktop.controlRelay.run")(func
       ),
       Effect.flatMap(HttpClientResponse.filterStatusOk),
       Effect.timeout(REPORT_TIMEOUT),
-      Effect.retry({ times: 5, schedule: Schedule.spaced(RETRY_DELAY) }),
+      Effect.retry({ schedule: Schedule.spaced(RETRY_DELAY) }),
+      Effect.timeout(REPORT_RETRY_WINDOW),
       Effect.ignore,
     );
+  const reports = yield* Queue.unbounded<DesktopUpdateStatusReport>();
+  yield* Queue.take(reports).pipe(Effect.flatMap(postReport), Effect.forever, Effect.forkScoped);
   yield* input.telemetry.pipe(
     Stream.decodeText(),
     Stream.splitLines,
@@ -79,7 +87,7 @@ export const runDesktopControlRelay = Effect.fn("desktop.controlRelay.run")(func
     Stream.runForEach((line) =>
       decodeTelemetryLine(line).pipe(
         Effect.flatMap((message) =>
-          message.type === "desktopUpdateStatus" ? postReport(message) : Effect.void,
+          message.type === "desktopUpdateStatus" ? Queue.offer(reports, message) : Effect.void,
         ),
         Effect.ignore,
       ),
@@ -115,4 +123,4 @@ export const runDesktopControlRelay = Effect.fn("desktop.controlRelay.run")(func
     Effect.catch(() => Effect.sleep(RETRY_DELAY)),
     Effect.forever,
   );
-});
+}, Effect.scoped);

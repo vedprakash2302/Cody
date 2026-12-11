@@ -606,18 +606,24 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
       Effect.forkScoped,
     );
   }
-  // Cody: without a control fd (WSL), update requests and reports travel over HTTP.
-  if (
+  // Cody: without a control fd (WSL), update requests and reports travel over HTTP. The relay
+  // sends the bootstrap token, so it starts only after this launch passes its readiness proof.
+  const relayScope =
     options.bootstrap.desktopTelemetryControlFd === undefined &&
     options.bootstrap.desktopControlRelay === true
-  ) {
-    yield* runDesktopControlRelay({
-      httpBaseUrl: options.httpBaseUrl,
-      token: options.bootstrap.desktopBootstrapToken,
-      telemetry: options.desktopTelemetryStream,
-      handleControl: options.onDesktopTelemetryControl ?? (() => Effect.void),
-    }).pipe(Effect.forkScoped);
-  }
+      ? yield* Scope.make("sequential")
+      : undefined;
+  const startRelay =
+    relayScope === undefined
+      ? Effect.void
+      : runDesktopControlRelay({
+          httpBaseUrl: options.httpBaseUrl,
+          token: options.bootstrap.desktopBootstrapToken,
+          telemetry: options.desktopTelemetryStream,
+          handleControl: options.onDesktopTelemetryControl ?? (() => Effect.void),
+        }).pipe(Effect.forkIn(relayScope), Effect.asVoid);
+  const stopRelay = relayScope === undefined ? Effect.void : Scope.close(relayScope, Exit.void);
+  yield* Effect.addFinalizer(() => stopRelay);
   if (options.captureOutput) {
     const outputContext = {
       executablePath: options.executablePath,
@@ -722,6 +728,7 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
 
   const readinessFiber = yield* probeReadiness().pipe(
     Effect.repeat({ while: (ready) => !ready }),
+    Effect.andThen(startRelay),
     Effect.andThen(publishHostServe),
     Effect.forkScoped,
   );
@@ -766,6 +773,7 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
     Effect.exit,
   );
   yield* options.onExitObserved?.() ?? Effect.void;
+  yield* stopRelay;
   // Retire the host Serve route before the supervisor can start the next launch.
   yield* stopHostServe;
   // A cancelled run may leave a survivor. Only forget after observing a real exit.

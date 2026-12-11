@@ -645,7 +645,7 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     tailscaleServePort: 443,
     // Cody: wsl.exe passes no control fd, so update requests travel over HTTP instead.
     desktopAppUpdate: input.desktopAppUpdate,
-    desktopControlRelay: true,
+    ...(input.desktopAppUpdate ? { desktopControlRelay: true } : {}),
     ...buildObservabilityFragment(input.observabilitySettings),
   };
 

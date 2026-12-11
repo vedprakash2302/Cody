@@ -84,10 +84,10 @@ export const make = Effect.fn("cody.desktopControlRelay.make")(function* () {
   });
 
   const poll = Effect.fn("DesktopControlRelay.poll")(function* (cursor: number) {
+    // A cursor past the queue came from another server process; start from the beginning.
+    const after = cursor > (yield* SubscriptionRef.get(queue)).sequence ? 0 : cursor;
     const answer = (state: { readonly sequence: number; readonly entries: ReadonlyArray<Entry> }) =>
       Effect.map(Clock.currentTimeMillis, (nowMs) => {
-        // A cursor past the queue came from another server process; start from the beginning.
-        const after = cursor > state.sequence ? 0 : cursor;
         const messages = fresh(state.entries, nowMs).filter((entry) => entry.sequence > after);
         return { cursor: state.sequence, messages: messages.map((entry) => entry.message) };
       });
