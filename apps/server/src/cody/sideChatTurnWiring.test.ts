@@ -16,6 +16,7 @@ import {
   type ThreadContextRecord,
   ThreadId,
 } from "@t3tools/contracts";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import {
@@ -32,6 +33,7 @@ import * as ServerConfig from "../config.ts";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexAdapterV2.ts";
+import * as BackgroundCompactionService from "../orchestration-v2/BackgroundCompactionService.ts";
 import * as ContextHandoffService from "../orchestration-v2/ContextHandoffService.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
@@ -296,7 +298,7 @@ const startTurn = (options: { readonly sideChat?: boolean } = {}) =>
                 return { committed: true, storedEvents: [] };
               }),
           }),
-          IdAllocator.layer,
+          IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
           Path.layer,
           Layer.mock(ServerConfig.ServerConfig)({
             worktreesDir: "/tmp/side-chat-wiring-worktrees",
@@ -343,6 +345,7 @@ const startTurn = (options: { readonly sideChat?: boolean } = {}) =>
           Layer.mock(ProjectSetupScriptRunner.ProjectSetupScriptRunner)({}),
           Layer.mock(ThreadWorktreeRestore)({ pendingSetup: () => Effect.undefined }),
           layerNoTaskFolders,
+          BackgroundCompactionService.layer,
         ),
       ),
     );

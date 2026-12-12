@@ -1075,7 +1075,7 @@ function CheckoutGitActionsControl({
     (state) => selectActiveRightPanel(state.byThreadKey, activeThreadRef) === "diff",
   );
   const diffPanelShowsBranch = useDiffPanelStore(
-    (state) => selectThreadDiffPanelSelection(state.byThreadKey, activeThreadRef).kind === "branch",
+    (state) => selectThreadDiffPanelSelection(state, activeThreadRef).kind === "branch",
   );
   // Same input and workspace revision as the Diff panel's branch query, so both read one
   // cached result, under the same status detail; the patch is only asked for while that panel shows it.
